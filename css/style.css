@@ -215,7 +215,7 @@ body {
   color: var(--muted);
   text-transform: uppercase;
 }
-#schematic svg { width: 100%; height: auto; display: block; touch-action: none; }
+#schematic svg { width: 100%; height: auto; display: block;  }
 
 .osc-top {
   display: flex;
