@@ -15,7 +15,7 @@
 
     <div class="mode-switch">
       <button id="btnModeAm" class="mode-btn active" type="button">Амплитудный детектор</button>
-      <button id="btnModeSync" class="mode-btn" type="button">Синхронный детектор</button>
+      <button id="btnModeFreq" class="mode-btn" type="button">Частотный детектор</button>
     </div>
     <button id="themeToggle" class="theme-btn" type="button">🌙 Тёмная тема</button>
   </header>
@@ -41,7 +41,7 @@
       </label>
 
       <label class="ctrl">
-        <span>Глубина модуляции m</span>
+        <span>Индекс / глубина m</span>
         <div class="ctrl-row">
           <input type="range" id="am" min="0.1" max="1" value="0.60" step="0.05">
           <output id="amOut">0.60</output>
@@ -79,10 +79,10 @@
       </label>
 
       <label class="ctrl sync-only" style="display:none;">
-        <span>Расстройка контура Δf, кГц</span>
+        <span>Расстройка контура / девиация Δf, кГц</span>
         <div class="ctrl-row">
-          <input type="range" id="detune" min="-30" max="30" value="5" step="1">
-          <output id="detuneOut">5 кГц</output>
+          <input type="range" id="detune" min="1" max="30" value="8" step="1">
+          <output id="detuneOut">8 кГц</output>
         </div>
       </label>
 
@@ -197,8 +197,8 @@
           <div class="about-col">
             <h4>Управление</h4>
             <ul>
-              <li><b>F, f₀, m</b> — частота модуляции, несущая и глубина модуляции (в кГц).</li>
-              <li><b>R1, C2</b> — параметры ФНЧ; <b>Δf</b> — расстройка контура.</li>
+              <li><b>F, f₀, m</b> — частота модуляции, несущая и глубина/индекс модуляции (кГц).</li>
+              <li><b>R1, C2</b> — параметры ФНЧ; <b>Δf</b> — расстройка контура/девиация.</li>
               <li><b>Скорость анимации</b> — скорость бега сигналов и точек на схеме.</li>
               <li><b>Осциллограф</b>: «По времени» — метки M1/M2; «По уровню» — горизонтальные линии.</li>
               <li><b>Смещение по вертикали</b> — сдвигает сигнал относительно оси 0.</li>
