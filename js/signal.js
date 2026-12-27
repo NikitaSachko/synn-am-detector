@@ -1,22 +1,22 @@
-// signal.js — расчёт для двух режимов: 'am' (амплитудный) и 'sync' (одноконтурный/синхронный).
-// Напряжение на контуре L1||C1 — гармонический несущий сигнал U_г(t) с плавной огибающей.
+// signal.js — два режима:
+// 'am'   — амплитудный детектор (AM вход → VD1 → C1||R1 → C2)
+// 'freq' — частотный (одноконтурный) детектор:
+//          чистый ЧМ-вход с ПОСТОЯННОЙ амплитудой → контур L1||C1 (расстроен) → АЧМ U_к(t) → VD → C2||R1 → C3 → u(t)
 
 const N_PERIODS = 3;
 const FM_SIM = 20;
 const SAMPLES_PER_CYCLE = 48;
 
 function computePipeline(params) {
-  const mode = params.mode || 'am';
+  const mode = (params.mode === 'sync' || params.mode === 'freq') ? 'freq' : 'am';
   const { fmHz, fcHz, m, r, c, c2 } = params;
   const vdThreshold = params.vdThreshold ?? 0;
-  const detuneHz = params.detune ?? 0;
+  const detuneHz = Math.abs(params.detune ?? 8e3) || 8e3;
   const tOffset = params.tOffset || 0;
 
   const fm = Math.max(fmHz, 0.01);
   const fc = Math.max(fcHz, 0.02);
 
-  // Визуальное отношение несущей к модуляции: 4..10 циклов на лепесток,
-  // чтобы гармоническая несущая Uг(t) читалась гладко, как на фото конспекта
   const ratio = fc / fm;
   const ratioVis = Math.max(4, Math.min(10, ratio));
 
@@ -26,8 +26,6 @@ function computePipeline(params) {
 
   const fmSim = FM_SIM;
   const fcSim = fmSim * ratioVis;
-  const detuneSim = (detuneHz / fc) * fcSim;
-  const wRes = 2 * Math.PI * (fcSim + detuneSim);
 
   const rcReal = (r * 1000) * (c * 1e-9);
   const rc2Real = (r * 1000) * ((c2 || 10) * 1e-6);
@@ -43,10 +41,10 @@ function computePipeline(params) {
   const warmN = n;
   const total = warmN + n;
 
-  const input      = new Float32Array(n);
-  const envelope   = new Float32Array(n);
-  const uk         = new Float32Array(n); // гармоническое напряжение Uг(t) на контуре
-  const envelopeUk = new Float32Array(n);
+  const input      = new Float32Array(n); // для freq: чистый ЧМ (постоянная амплитуда)
+  const envelope   = new Float32Array(n); // для freq: 1.0 (постоянная)
+  const uk         = new Float32Array(n); // АЧМ на контуре
+  const envelopeUk = new Float32Array(n); // огибающая АЧМ
   const ud         = new Float32Array(n);
   const envelopeUd = new Float32Array(n);
   const rcOut      = new Float32Array(n);
@@ -58,22 +56,49 @@ function computePipeline(params) {
   const wm = 2 * Math.PI * fmSim;
   const wc = 2 * Math.PI * fcSim;
 
+  // В режиме частотного детектора контур расстроен: f_res = f0 + detune
+  const devSim = (detuneHz / fc) * fcSim;
+  const fResSim = fcSim + devSim;
+  const beta = devSim / Math.max(fmSim, 1e-6); // индекс ЧМ = Δf / F
+
   for (let i = 0; i < total; i++) {
     const t = tOffset + (i - warmN) * dt;
-    const env = 1 + m * Math.cos(wm * t);
-    const raw = env * Math.cos(wc * t);
+    const modCos = Math.cos(wm * t);
+    const modSin = Math.sin(wm * t);
 
-    let ukVal = raw;
-    let envK = env;
+    let raw = 0;
+    let envVal = 1.0;
+    let ukVal = 0;
+    let envK = 1.0;
 
-    if (mode === 'sync') {
-      // Контур L1||C1: расстроенный гармонический сигнал Uг(t)
-      const gainK = 1 / Math.sqrt(1 + Math.pow(4 * ((wc - wRes) / Math.max(wRes, 1)), 2));
-      envK = env * gainK;
-      ukVal = envK * Math.cos(wRes * t);
+    if (mode === 'freq') {
+      // Чистый ЧМ сигнал: постоянная амплитуда 1.0, мгновенная частота f0 + dev*cos(wm*t)
+      const phi = wc * t + beta * modSin;
+      raw = Math.cos(phi);
+
+      // Мгновенная частота (в модельном масштабе)
+      const fInst = fcSim + devSim * modCos;
+
+      // Резонансная кривая контура L1||C1 (центр fResSim, Q ~ 6)
+      const Q = 6;
+      const x = fInst / fResSim - fResSim / Math.max(fInst, 1e-6);
+      const K = 1 / Math.sqrt(1 + Q * Q * x * x);
+
+      // Масштабируем в диапазон 0.5..1.5 (как АЧМ на фото: огибающая + ЧМ)
+      envK = 0.5 + 1.0 * K;
+      ukVal = envK * Math.cos(phi);
+
+      envVal = 1.0; // входной ЧМ — строго постоянная амплитуда
+    } else {
+      // Амплитудный детектор: входной АМ
+      const env = 1 + m * modCos;
+      raw = env * Math.cos(wc * t);
+      ukVal = raw;
+      envK = env;
+      envVal = env;
     }
 
-    // Нелинейный элемент (диод)
+    // Диодный детектор
     const u = ukVal - vdThreshold;
     const d = u > 0 ? (u + 0.35 * u * u) : 0;
 
@@ -88,7 +113,7 @@ function computePipeline(params) {
     if (i >= warmN) {
       const k = i - warmN;
       input[k]      = raw;
-      envelope[k]   = env;
+      envelope[k]   = envVal;
       uk[k]         = ukVal;
       envelopeUk[k] = envK;
       ud[k]         = d;
