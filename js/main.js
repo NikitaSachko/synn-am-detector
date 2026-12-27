@@ -32,7 +32,7 @@
     return (sec * 1e3).toFixed(2) + ' мс';
   }
 
-  window.__detectorState = { c1: 1.0, c2: 10, r1: 10, vd1: 0, fm: 8300, fc: 100000, detune: 5 };
+  window.__detectorState = { c1: 1.0, c2: 10, r1: 10, vd1: 0, fm: 8300, fc: 100000, detune: 8 };
   window.__animSpeed = 1;
 
   const unitState = { c: 'nf' };
@@ -51,7 +51,7 @@
   buildSchematic(document.getElementById('schematic'));
   const noteBox = document.getElementById('noteBox');
 
-  const smooth = { fm: 8300, fc: 100000, am: 0.60, r: 10, c: 1.0, c2: 10, vd: 0, speed: 1.0, detune: 5 };
+  const smooth = { fm: 8300, fc: 100000, am: 0.60, r: 10, c: 1.0, c2: 10, vd: 0, speed: 1.0, detune: 8 };
   const target = { ...smooth };
   const SMOOTH_RATE = 0.35;
 
@@ -126,7 +126,7 @@
   }
 
   const btnModeAm   = document.getElementById('btnModeAm');
-  const btnModeSync = document.getElementById('btnModeSync');
+  const btnModeFreq = document.getElementById('btnModeFreq');
   const mainTitle   = document.getElementById('mainTitle');
   const mainSubtitle= document.getElementById('mainSubtitle');
   const aboutSchema = document.getElementById('aboutSchema');
@@ -139,25 +139,25 @@
   const specTitle3 = document.getElementById('specTitle3');
 
   function setMode(mode) {
-    detectorMode = mode;
-    btnModeAm.classList.toggle('active', mode === 'am');
-    btnModeSync.classList.toggle('active', mode === 'sync');
+    detectorMode = (mode === 'freq' || mode === 'sync') ? 'freq' : 'am';
+    btnModeAm.classList.toggle('active', detectorMode === 'am');
+    btnModeFreq.classList.toggle('active', detectorMode === 'freq');
 
     document.querySelectorAll('.sync-only').forEach(el => {
-      el.style.display = mode === 'sync' ? '' : 'none';
+      el.style.display = detectorMode === 'freq' ? '' : 'none';
     });
 
-    if (mode === 'sync') {
-      mainTitle.textContent = 'Синхронный детектор (контур L1‖C1 + VD)';
-      mainSubtitle.textContent = 'S_AM(t) → L1‖C1 → VD → C2‖R1 → C3 → u(t)';
+    if (detectorMode === 'freq') {
+      mainTitle.textContent = 'Частотный детектор (контур L1‖C1 + VD)';
+      mainSubtitle.textContent = 'ЧМ с постоянной амплитудой → L1‖C1 (АЧМ) → VD → C2‖R1 → C3 → u(t)';
       specCard4.style.display = 'none';
-      specTitle1.textContent = '1. S_AM(ω) — входной АМ-спектр';
-      specTitle2.textContent = '2. U_г(ω) — гармонический сигнал на контуре';
+      specTitle1.textContent = '1. S_ЧМ(ω) — входной ЧМ-спектр';
+      specTitle2.textContent = '2. U_к(ω) — АЧМ на контуре';
       specTitle3.textContent = '3. S(ω) — выходной НЧ-спектр (АЧХ ФНЧ)';
 
-      aboutSchema.innerHTML = '<b>Одноконтурный детектор:</b> входной сигнал <b>S_AM(t)</b> поступает на колебательный контур <b>L1‖C1</b>. Напряжение на контуре <b>U_г(t)</b> — гармоническое несущее колебание с огибающей. Диод <b>VD</b> выпрямляет его, цепь <b>C2‖R1</b> сглаживает до огибающей, а <b>C3</b> убирает постоянную составляющую.';
-      aboutSignals.innerHTML = '<ul><li><b>S_AM(t)</b> — входной АМ-сигнал.</li><li><b>U_г(t)</b> — гармоническое напряжение на контуре L1‖C1 (как несущая с огибающей).</li><li><b>u(t)</b> — низкочастотный выход после C3.</li></ul>';
-      aboutSpectra.innerHTML = '<ul><li><b>1. S_AM(ω)</b> — несущая ω₀ и две боковые.</li><li><b>2. U_г(ω)</b> — один пик Umk на частоте контура.</li><li><b>3. S(ω)</b> — низкочастотный лепесток F (АЧХ ФНЧ) и ВЧ-составляющая 2ω.</li></ul>';
+      aboutSchema.innerHTML = '<b>Одноконтурный частотный детектор:</b> входной ЧМ-сигнал <b>S_ЧМ(t)</b> (постоянная амплитуда) поступает на колебательный контур <b>L1‖C1</b>, расстроенный относительно несущей. На склоне резонансной кривой ЧМ преобразуется в <b>АЧМ</b> — напряжение <b>U_к(t)</b>. Диод <b>VD</b> выпрямляет его, цепь <b>C2‖R1</b> сглаживает, а <b>C3</b> убирает постоянную составляющую.';
+      aboutSignals.innerHTML = '<ul><li><b>S_ЧМ(t)</b> — входной ЧМ-сигнал с постоянной амплитудой.</li><li><b>U_к(t)</b> — АЧМ-сигнал на контуре (огибающая + ЧМ).</li><li><b>u(t)</b> — низкочастотный выход после C3.</li></ul>';
+      aboutSpectra.innerHTML = '<ul><li><b>1. S_ЧМ(ω)</b> — входной спектр.</li><li><b>2. U_к(ω)</b> — АЧМ/контур.</li><li><b>3. S(ω)</b> — полезная НЧ-составляющая F (АЧХ ФНЧ).</li></ul>';
     } else {
       mainTitle.textContent = 'Амплитудный детектор на диоде VD1';
       mainSubtitle.textContent = 'Входной АМ-сигнал → диод VD1 → RC-фильтр → восстановленный сигнал';
@@ -171,13 +171,13 @@
       aboutSpectra.innerHTML = '<ul><li><b>1. S(t)</b> — f₀ и боковые f₀±F.</li><li><b>2. U_д(t)</b> — DC, F, f₀±F, 2f₀±F.</li><li><b>3. U_фнч(t)</b> — DC + F.</li><li><b>4. u(t)</b> — только F.</li></ul>';
     }
 
-    if (typeof setSchematicMode === 'function') setSchematicMode(mode);
-    buildSpectra({ fm: smooth.fm, fc: smooth.fc, m: smooth.am, mode });
+    if (typeof setSchematicMode === 'function') setSchematicMode(detectorMode);
+    buildSpectra({ fm: smooth.fm, fc: smooth.fc, m: smooth.am, mode: detectorMode });
     if (plotOut && plotOut.data) plotOut.draw(plotOut.data);
   }
 
   btnModeAm.addEventListener('click', () => setMode('am'));
-  btnModeSync.addEventListener('click', () => setMode('sync'));
+  btnModeFreq.addEventListener('click', () => setMode('freq'));
 
   function applyUnitChangeC(newUnit) {
     const curValNf = Number(controls.c.el.value) * (unitState.c === 'uf' ? 1000 : 1);
