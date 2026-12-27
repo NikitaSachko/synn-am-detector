@@ -1,5 +1,5 @@
-// spectra.js — спектры с выводом значений снизу (под осью и в сводке).
-// В синхронном/контурном режиме: S_AM(ω), U_г(ω), S(ω).
+// spectra.js — спектры с выводом значений снизу.
+// Поддерживает режимы 'am' (4 спектра) и 'freq' (3 спектра для частотного детектора).
 
 function fmtFreqGlobal(val) {
   if (val === null || val === undefined || Number.isNaN(val)) return '—';
@@ -30,14 +30,14 @@ function updateSpecSummary(svg, lines) {
 
 function buildSpectra(params) {
   const { fm, fc, m } = params;
-  const mode = params.mode || 'am';
+  const mode = (params.mode === 'sync' || params.mode === 'freq') ? 'freq' : 'am';
   const F = fm;
   const f0 = fc;
 
-  if (mode === 'sync') {
-    renderSyncSpectrum1('spec1', f0, F, m);
-    renderSyncSpectrum2('spec2', f0);
-    renderSyncSpectrum3('spec3', F, f0);
+  if (mode === 'freq') {
+    renderFreqSpectrum1('spec1', f0, F, m);
+    renderFreqSpectrum2('spec2', f0);
+    renderFreqSpectrum3('spec3', F, f0);
     return;
   }
 
@@ -118,7 +118,7 @@ function syncAxes(html) {
   return html;
 }
 
-function renderSyncSpectrum1(svgId, f0, F, m) {
+function renderFreqSpectrum1(svgId, f0, F, m) {
   const svg = document.getElementById(svgId);
   if (!svg) return;
   const W = 760, H = 270, y0 = H - 62;
@@ -140,7 +140,7 @@ function renderSyncSpectrum1(svgId, f0, F, m) {
   html += `<text x="${cx}" y="${y0 + 31}" class="spec-freq" fill="var(--accent)" font-weight="700">${fmtFreqGlobal(f0)}</text>`;
   html += `<text x="${cxR}" y="${y0 + 18}" class="spec-freq" fill="var(--accent)">f₀+F</text>`;
   html += `<text x="${cxR}" y="${y0 + 31}" class="spec-freq" fill="var(--accent)">${fmtFreqGlobal(f0 + F)}</text>`;
-  html += `<text x="${60}" y="32" class="spec-axislbl" text-anchor="start">S_AM(ω)</text>`;
+  html += `<text x="${60}" y="32" class="spec-axislbl" text-anchor="start">S_ЧМ(ω)</text>`;
   svg.innerHTML = html;
 
   updateSpecSummary(svg, [
@@ -149,7 +149,7 @@ function renderSyncSpectrum1(svgId, f0, F, m) {
   ]);
 }
 
-function renderSyncSpectrum2(svgId, f0) {
+function renderFreqSpectrum2(svgId, f0) {
   const svg = document.getElementById(svgId);
   if (!svg) return;
   const W = 760, H = 270, y0 = H - 62, cx = W / 2;
@@ -163,11 +163,11 @@ function renderSyncSpectrum2(svgId, f0) {
 
   updateSpecSummary(svg, [
     '<b>Значения снизу спектра:</b>',
-    `Частота гармонического сигнала U_г: <b>${fmtFreqGlobal(f0)}</b> · Umk = <b>1.00</b>`
+    `Частота контура: <b>${fmtFreqGlobal(f0)}</b> · Umk = <b>1.00</b>`
   ]);
 }
 
-function renderSyncSpectrum3(svgId, F, f0) {
+function renderFreqSpectrum3(svgId, F, f0) {
   const svg = document.getElementById(svgId);
   if (!svg) return;
   const W = 760, H = 270, y0 = H - 62;
