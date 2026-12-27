@@ -1,5 +1,7 @@
-// schematic.js — две схемы: амплитудный детектор (VD1) и одноконтурный синхронный детектор
-// (L1||C1 → VD → C2||R1 → C3). Гармонический сигнал U_г(t) на контуре.
+// schematic.js — две схемы:
+// 1) Амплитудный детектор (VD1 → C1||R1 → C2)
+// 2) Частотный одноконтурный детектор (L1||C1 → VD → C2||R1 → C3)
+//    Вход — ЧМ с постоянной амплитудой; на контуре — АЧМ U_к(t).
 
 let _activeGroupId = null;
 let _currentMode = 'am';
@@ -12,7 +14,7 @@ function buildSchematic(container) {
 }
 
 function setSchematicMode(mode) {
-  _currentMode = mode;
+  _currentMode = (mode === 'sync' || mode === 'freq') ? 'freq' : 'am';
   buildSchematic(document.getElementById('schematic'));
 }
 
@@ -61,20 +63,21 @@ function createSvg(container, mode) {
 
   let body = '';
 
-  if (mode === 'sync') {
+  if (mode === 'freq') {
     body = `
       <circle cx="210" cy="230" r="5.5" class="term"/>
       <circle cx="210" cy="490" r="5.5" class="term"/>
       <line x1="182" y1="265" x2="182" y2="455" class="wire"/>
       <polygon points="182,258 176,273 188,273" class="comp-fill"/>
       <polygon points="182,462 176,447 188,447" class="comp-fill"/>
-      <text x="168" y="365" class="lbl" text-anchor="end">S<tspan baseline-shift="sub" font-size="11">AM</tspan>(t)</text>
+      <text x="168" y="365" class="lbl" text-anchor="end">S<tspan baseline-shift="sub" font-size="11">ЧМ</tspan>(t)</text>
 
       <line x1="210" y1="230" x2="590" y2="230" class="wire"/>
       <line x1="624" y1="230" x2="990" y2="230" class="wire"/>
       <line x1="1006" y1="230" x2="1120" y2="230" class="wire"/>
       <line x1="210" y1="490" x2="1120" y2="490" class="wire"/>
 
+      <!-- Колебательный контур L1 || C1 -->
       <g class="el-group" data-el="c1">
         <rect class="hit-area" x="285" y="255" width="160" height="210"/>
         <line x1="360" y1="230" x2="360" y2="285" class="wire"/>
@@ -101,7 +104,7 @@ function createSvg(container, mode) {
       <line x1="510" y1="255" x2="510" y2="465" class="wire" stroke-width="1.6"/>
       <polygon points="510,248 504,263 516,263" class="comp-fill"/>
       <polygon points="510,472 504,457 516,457" class="comp-fill"/>
-      <text x="524" y="365" class="lbl" text-anchor="start">U<tspan baseline-shift="sub" font-size="11">г</tspan>(t)</text>
+      <text x="524" y="365" class="lbl" text-anchor="start">U<tspan baseline-shift="sub" font-size="11">к</tspan>(t)</text>
 
       <g class="el-group" data-el="vd">
         <rect class="hit-area" x="580" y="205" width="65" height="50"/>
@@ -172,16 +175,16 @@ function createSvg(container, mode) {
       <circle cx="1148" cy="365" r="4" class="conn-dot" fill="var(--green)"/>
       <circle cx="1190" cy="390" r="4.5" class="conn-dot" fill="var(--green)"/>
 
-      <!-- 1. U_г(t) — гармонический несущий сигнал на контуре -->
-      <text x="50" y="44" class="lbl" fill="var(--purple)">U<tspan baseline-shift="sub" font-size="11">г</tspan>(t)</text>
-      <text x="270" y="44" class="title">гармоническое напряжение на контуре L1‖C1</text>
+      <!-- 1. S_ЧМ(t) — чистый ЧМ с постоянной амплитудой -->
+      <text x="50" y="44" class="lbl" fill="var(--purple)">S<tspan baseline-shift="sub" font-size="11">ЧМ</tspan>(t)</text>
+      <text x="270" y="44" class="title">входной ЧМ-сигнал (постоянная амплитуда)</text>
       <rect x="40" y="54" width="450" height="155" rx="12" class="frame" stroke="var(--purple)"/>
       <path id="sig-uk-env-top" class="sig-env" stroke="var(--purple)" d=""/>
       <path id="sig-uk-env-bot" class="sig-env" stroke="var(--purple)" d=""/>
       <path id="sig-uk" class="sig" stroke="var(--purple)" d=""/>
 
-      <text x="50" y="510" class="lbl" fill="var(--blue)">S<tspan baseline-shift="sub" font-size="11">AM</tspan>(t)</text>
-      <text x="270" y="510" class="title">вход, АМ-сигнал</text>
+      <text x="50" y="510" class="lbl" fill="var(--blue)">S<tspan baseline-shift="sub" font-size="11">ЧМ</tspan>(t)</text>
+      <text x="270" y="510" class="title">АЧМ на контуре L1‖C1 (огибающая + ЧМ)</text>
       <rect x="40" y="520" width="450" height="155" rx="12" class="frame" stroke="var(--blue)"/>
       <path id="sig-in-env-top" class="sig-env" stroke="var(--blue)" d=""/>
       <path id="sig-in-env-bot" class="sig-env" stroke="var(--blue)" d=""/>
@@ -192,9 +195,10 @@ function createSvg(container, mode) {
       <rect x="1170" y="320" width="440" height="155" rx="12" class="frame" stroke="var(--green)"/>
       <path id="sig-out" class="sig" stroke="var(--green)" d=""/>
 
-      <text x="820" y="720" class="title">Одноконтурный детектор: S_AM(t) → L1‖C1 → VD → C2‖R1 → C3 → u(t)</text>
+      <text x="820" y="720" class="title">Одноконтурный частотный детектор: S_ЧМ(t) → L1‖C1 → VD → C2‖R1 → C3 → u(t)</text>
     `;
   } else {
+    // АМПЛИТУДНЫЙ ДЕТЕКТОР
     body = `
       <line x1="580" y1="520" x2="1120" y2="520" class="wire"/>
       <circle cx="580" cy="330" r="5.5" class="term"/>
@@ -320,7 +324,7 @@ const MINI_BOXES_AM = [
   { id: 'sig-out', x: 1170, y: 350, w: 440, h: 155 },
 ];
 
-const MINI_BOXES_SYNC = [
+const MINI_BOXES_FREQ = [
   { id: 'sig-uk',  x: 40,   y: 54,  w: 450, h: 155 },
   { id: 'sig-in',  x: 40,   y: 520, w: 450, h: 155 },
   { id: 'sig-out', x: 1170, y: 320, w: 440, h: 155 },
@@ -334,7 +338,7 @@ function getViewFor(path) {
 }
 
 function setupMiniChartZoom(svg) {
-  const boxes = _currentMode === 'sync' ? MINI_BOXES_SYNC : MINI_BOXES_AM;
+  const boxes = _currentMode === 'freq' ? MINI_BOXES_FREQ : MINI_BOXES_AM;
   const getSvgPoint = (clientX, clientY) => {
     const pt = svg.createSVGPoint();
     pt.x = clientX; pt.y = clientY;
@@ -431,17 +435,19 @@ function openPopup(svg, group, id) {
 
 const ELEMENT_INFO = {
   vd1: { title: 'Диод VD1', text: 'Пропускает положительные полуволны входного АМ-сигнала, выполняя некогерентное детектирование.' },
-  vd:  { title: 'Диод VD', text: 'Детектирует (выпрямляет) гармоническое напряжение U_г(t), снимаемое с контура L1||C1.' },
-  c1:  { title: 'Колебательный контур L1||C1', text: 'Замкнутый параллельный LC-контур, выделяющий гармоническое несущее напряжение U_г(t).' },
+  vd:  { title: 'Диод VD', text: 'Детектирует (выпрямляет) АЧМ-колебание U_к(t), снимаемое с контура L1||C1.' },
+  c1:  { title: 'Колебательный контур L1||C1', text: 'Параллельный LC-контур, расстроенный относительно несущей. Преобразует ЧМ в АЧМ (изменение амплитуды на склоне резонансной кривой).' },
   c2:  { title: 'Конденсатор фильтра C2', text: 'Совместно с R1 сглаживает выпрямленные полуволны, выделяя низкочастотную огибающую.' },
   c3:  { title: 'Разделительный конденсатор C3', text: 'Отсекает постоянную составляющую после RC-фильтра, пропуская только переменный полезный сигнал.' },
   r1:  { title: 'Резистор нагрузки R1', text: 'Задаёт разряд конденсатора фильтра (постоянная времени τ = R1·C2).' }
 };
 
 function updateMinis(res) {
-  if (_currentMode === 'sync') {
-    drawInBox('sig-in',  res.input,  40,   520, 450, 155, 'var(--blue)',   res.envelope);
+  if (_currentMode === 'freq') {
+    // sig-uk: АЧМ на контуре (огибающая + ЧМ)
     drawInBox('sig-uk',  res.uk,     40,   54,  450, 155, 'var(--purple)', res.envelopeUk);
+    // sig-in: чистый ЧМ (постоянная амплитуда 1.0)
+    drawInBox('sig-in',  res.input,  40,   520, 450, 155, 'var(--blue)',   res.envelope);
     drawInBox('sig-out', res.output, 1170, 320, 440, 155, 'var(--green)');
   } else {
     drawInBox('sig-ud',  res.ud,     40,   54,  450, 155, 'var(--purple)', res.envelopeUd);
@@ -540,7 +546,6 @@ function drawInBox(id, data, x0, y0, w, h, color, envelope) {
     return yZero - norm * (plotH / 2) * 0.92 * view.zoomY;
   };
 
-  // Увеличено число шагов для гладкого отображения гармонического сигнала U_г(t)
   const steps = 1000;
   let d = '';
   for (let k = 0; k <= steps; k++) {
